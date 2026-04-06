@@ -2,6 +2,24 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState, useSyncExternalStore, type CSSProperties } from "react";
+
+/** Matches narrow viewports — drawer nav + stacked layouts (see STYLE_RULES mobile ~400px; drawer up to 899px). */
+const MOBILE_MQ = "(max-width: 899px)";
+
+function subscribeMobileMql(onChange: () => void) {
+  const mq = window.matchMedia(MOBILE_MQ);
+  mq.addEventListener("change", onChange);
+  return () => mq.removeEventListener("change", onChange);
+}
+
+export function useIsMobile() {
+  return useSyncExternalStore(
+    subscribeMobileMql,
+    () => window.matchMedia(MOBILE_MQ).matches,
+    () => false,
+  );
+}
 
 /* ─────────────────────────────────────────────
    Design tokens
@@ -120,6 +138,15 @@ export function IconBell() {
     </svg>
   );
 }
+export function IconMenu() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+      <line x1="3" y1="6" x2="19" y2="6" />
+      <line x1="3" y1="11" x2="19" y2="11" />
+      <line x1="3" y1="16" x2="19" y2="16" />
+    </svg>
+  );
+}
 
 /* ─────────────────────────────────────────────
    Nav definition
@@ -138,55 +165,110 @@ const NAV_ITEMS = [
 /* ─────────────────────────────────────────────
    Sidebar
    ──────────────────────────────────────────── */
-function Sidebar() {
+function Sidebar({
+  mobile,
+  open,
+  onNavigate,
+}: {
+  mobile: boolean;
+  open: boolean;
+  onNavigate: () => void;
+}) {
   const pathname = usePathname();
 
+  const base: CSSProperties = {
+    width: 272,
+    minWidth: 272,
+    borderRight: `1px solid ${C.lowWhite}`,
+    background: C.white,
+    display: "flex",
+    flexDirection: "column",
+    padding: "24px 16px 20px",
+  };
+
+  const mobileStyle: CSSProperties = mobile
+    ? {
+        position: "fixed",
+        top: 0,
+        left: 0,
+        bottom: 0,
+        zIndex: 200,
+        transform: open ? "translateX(0)" : "translateX(-100%)",
+        transition: "transform 0.22s ease",
+        boxShadow: open ? "8px 0 32px rgba(31, 31, 31, 0.12)" : "none",
+      }
+    : {};
+
   return (
-    <aside style={{
-      width: 272, minWidth: 272,
-      borderRight: `1px solid ${C.lowWhite}`,
-      background: C.white,
-      display: "flex", flexDirection: "column",
-      padding: "24px 16px 20px",
-    }}>
+    <aside style={{ ...base, ...mobileStyle }}>
       {/* Logo */}
-      <Link href="/" style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 28, paddingLeft: 8, textDecoration: "none" }}>
-        <div style={{
-          width: 36, height: 36, borderRadius: "50%", background: C.blue,
-          display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
-        }}>
-          <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
-            <circle cx="9" cy="9" r="6" stroke="white" strokeWidth="2" />
-            <path d="M9 6v4l2.5 1.5" stroke="white" strokeWidth="1.8" strokeLinecap="round" />
-          </svg>
-        </div>
-        <span style={{ fontFamily: "Satoshi, sans-serif", fontWeight: 500, fontSize: 17, color: C.black, letterSpacing: "-0.03em" }}>
-          app
-        </span>
+      <Link
+        href="/"
+        onClick={() => {
+          if (mobile) onNavigate();
+        }}
+        style={{ display: "flex", alignItems: "center", marginBottom: 28, paddingLeft: 8, textDecoration: "none" }}
+      >
+        <img
+          src="/logo.svg"
+          alt="Qapp"
+          width={120}
+          height={73}
+          style={{ height: 36, width: "auto", display: "block", objectFit: "contain" }}
+        />
       </Link>
 
       {/* Nav */}
       <nav style={{ display: "flex", flexDirection: "column", gap: 3, flex: 1 }}>
         {NAV_ITEMS.map((item) => {
-          const active = pathname === item.href;
+          const active   = pathname === item.href;
+          // "Мои заявки" is expanded when on any /applications* route
+          const expanded = item.chevron && pathname.startsWith("/applications");
+
           return (
-            <Link
-              key={item.href}
-              href={item.href}
-              style={{
-                display: "flex", alignItems: "center", gap: 12,
-                padding: "11px 14px", borderRadius: 12,
-                textDecoration: "none",
-                background: active ? C.blue : "transparent",
-                color: active ? C.white : C.black,
-                fontFamily: "Satoshi, sans-serif", fontWeight: 500, fontSize: 14,
-                letterSpacing: "-0.02em",
-              }}
-            >
-              <span style={{ opacity: active ? 1 : 0.55, flexShrink: 0 }}>{item.icon}</span>
-              <span style={{ flex: 1 }}>{item.label}</span>
-              {item.chevron && <span style={{ opacity: 0.5 }}><IconChevronDown /></span>}
-            </Link>
+            <div key={item.href}>
+              <Link
+                href={item.href}
+                onClick={() => {
+                  if (mobile) onNavigate();
+                }}
+                style={{
+                  display: "flex", alignItems: "center", gap: 12,
+                  padding: "11px 14px", borderRadius: 12,
+                  textDecoration: "none",
+                  background: active ? C.blue : "transparent",
+                  color: active ? C.white : C.black,
+                  fontFamily: "Satoshi, sans-serif", fontWeight: 500, fontSize: 14,
+                  letterSpacing: "-0.02em",
+                }}
+              >
+                <span style={{ opacity: active ? 1 : 0.55, flexShrink: 0 }}>{item.icon}</span>
+                <span style={{ flex: 1 }}>{item.label}</span>
+                {item.chevron && (
+                  <span style={{ opacity: 0.5, transform: expanded ? "rotate(180deg)" : "none", transition: "transform 0.2s" }}>
+                    <IconChevronDown />
+                  </span>
+                )}
+              </Link>
+
+              {/* Expanded sub-item for Мои заявки */}
+              {expanded && (
+                <div style={{ paddingLeft: 42, paddingTop: 4, paddingBottom: 4 }}>
+                  <span style={{ fontFamily: "Satoshi, sans-serif", fontSize: 13, color: C.grey, letterSpacing: "-0.01em" }}>
+                    Заявок пока нет.{" "}
+                    <Link
+                      href="/universities"
+                      onClick={() => {
+                        if (mobile) onNavigate();
+                      }}
+                      style={{ color: C.blue, textDecoration: "none" }}
+                    >
+                      Найти университеты
+                    </Link>
+                  </span>
+                </div>
+              )}
+            </div>
           );
         })}
       </nav>
@@ -228,24 +310,63 @@ function Sidebar() {
 /* ─────────────────────────────────────────────
    Top Bar
    ──────────────────────────────────────────── */
-function TopBar({ title, subtitle }: { title: string; subtitle: string }) {
+function TopBar({
+  title,
+  subtitle,
+  compact,
+  onMenuOpen,
+}: {
+  title: string;
+  subtitle: string;
+  compact: boolean;
+  onMenuOpen: () => void;
+}) {
   return (
     <header style={{
       display: "flex", alignItems: "flex-start", justifyContent: "space-between",
-      padding: "28px 36px 20px", background: C.white, borderBottom: `1px solid ${C.lowWhite}`,
+      gap: 12,
+      padding: compact ? "16px 16px 14px" : "28px 36px 20px",
+      background: C.white,
+      borderBottom: `1px solid ${C.lowWhite}`,
+      minWidth: 0,
     }}>
-      <div>
-        <h1 style={{
-          fontFamily: "var(--font-dm-sans), DM Sans, sans-serif", fontWeight: 500,
-          fontSize: 28, color: C.black, letterSpacing: "-0.04em", margin: 0, lineHeight: 1.2,
-        }}>
-          {title}
-        </h1>
-        <p style={{ fontFamily: "Satoshi, sans-serif", fontSize: 14, color: C.grey, letterSpacing: "-0.02em", margin: "4px 0 0" }}>
-          {subtitle}
-        </p>
+      <div style={{ display: "flex", alignItems: "flex-start", gap: 10, minWidth: 0, flex: 1 }}>
+        {compact && (
+          <button
+            type="button"
+            aria-label="Открыть меню"
+            onClick={onMenuOpen}
+            style={{
+              width: 40,
+              height: 40,
+              borderRadius: 12,
+              border: `1px solid ${C.lowWhite}`,
+              background: C.white,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              cursor: "pointer",
+              color: C.black,
+              flexShrink: 0,
+              marginTop: 2,
+            }}
+          >
+            <IconMenu />
+          </button>
+        )}
+        <div style={{ minWidth: 0 }}>
+          <h1 style={{
+            fontFamily: "var(--font-dm-sans), DM Sans, sans-serif", fontWeight: 500,
+            fontSize: compact ? 22 : 28, color: C.black, letterSpacing: "-0.04em", margin: 0, lineHeight: 1.2,
+          }}>
+            {title}
+          </h1>
+          <p style={{ fontFamily: "Satoshi, sans-serif", fontSize: compact ? 13 : 14, color: C.grey, letterSpacing: "-0.02em", margin: "4px 0 0" }}>
+            {subtitle}
+          </p>
+        </div>
       </div>
-      <button style={{
+      <button type="button" style={{
         width: 38, height: 38, borderRadius: "50%",
         border: `1px solid ${C.lowWhite}`, background: C.white,
         display: "flex", alignItems: "center", justifyContent: "center",
@@ -269,15 +390,64 @@ export function DashboardShell({
   subtitle?: string;
   children: React.ReactNode;
 }) {
+  const pathname = usePathname();
+  const isMobile = useIsMobile();
+  const [navOpen, setNavOpen] = useState(false);
+
+  useEffect(() => {
+    setNavOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!isMobile) setNavOpen(false);
+  }, [isMobile]);
+
+  useEffect(() => {
+    if (!isMobile || !navOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [isMobile, navOpen]);
+
+  const sub = subtitle ?? "Управляйте своими заявлениями и профилем";
+
   return (
     <div style={{
       display: "flex", height: "100vh", background: C.white,
       overflow: "hidden", fontFamily: "Satoshi, sans-serif",
+      position: "relative",
     }}>
-      <Sidebar />
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
-        <TopBar title={title} subtitle={subtitle ?? "Управляйте своими заявлениями и профилем"} />
-        <main style={{ flex: 1, overflowY: "auto", padding: "28px 36px", background: C.white }}>
+      {isMobile && navOpen && (
+        <div
+          role="presentation"
+          aria-hidden
+          onClick={() => setNavOpen(false)}
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(31, 31, 31, 0.28)",
+            zIndex: 150,
+          }}
+        />
+      )}
+      <Sidebar mobile={isMobile} open={navOpen} onNavigate={() => setNavOpen(false)} />
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", minWidth: 0 }}>
+        <TopBar
+          title={title}
+          subtitle={sub}
+          compact={isMobile}
+          onMenuOpen={() => setNavOpen(true)}
+        />
+        <main style={{
+          flex: 1,
+          overflowY: "auto",
+          overflowX: "hidden",
+          padding: isMobile ? "16px" : "28px 36px",
+          background: C.white,
+          minWidth: 0,
+        }}>
           {children}
         </main>
       </div>

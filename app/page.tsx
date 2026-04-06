@@ -1,11 +1,12 @@
 "use client";
 
-import { DashboardShell, C } from "./components/shell";
+import Link from "next/link";
+import { DashboardShell, C, useIsMobile } from "./components/shell";
 import {
   PieChart, Pie, Cell,
   BarChart, Bar, XAxis, YAxis,
   CartesianGrid, Tooltip,
-  ResponsiveContainer, Legend,
+  ResponsiveContainer,
 } from "recharts";
 
 /* ─────────────────────────────────────────────
@@ -67,17 +68,24 @@ const PROFILE_SECTIONS = [
 ];
 
 function ProfileCard() {
+  const isMobile = useIsMobile();
   const done  = PROFILE_SECTIONS.filter((s) => s.done).length;
   const total = PROFILE_SECTIONS.length;
   const pct   = Math.round((done / total) * 100);
 
   return (
-    <div style={{ background: C.white, border: `1px solid ${C.lowWhite}`, borderRadius: 22, padding: "24px 28px" }}>
+    <div style={{ background: C.white, border: `1px solid ${C.lowWhite}`, borderRadius: 22, padding: isMobile ? "18px 16px" : "24px 28px", minWidth: 0 }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
         <h2 style={{ fontFamily: "Satoshi, sans-serif", fontWeight: 500, fontSize: 18, color: C.black, letterSpacing: "-0.03em", margin: 0 }}>
           Мой профиль
         </h2>
-        <span style={{ color: C.grey, cursor: "pointer" }}><IconArrowRight /></span>
+        <Link
+          href="/profile"
+          aria-label="Перейти в профиль"
+          style={{ color: C.grey, cursor: "pointer", display: "flex", alignItems: "center", textDecoration: "none" }}
+        >
+          <IconArrowRight />
+        </Link>
       </div>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
         <span style={{ fontFamily: "Satoshi, sans-serif", fontSize: 14, color: C.grey, letterSpacing: "-0.02em" }}>
@@ -88,7 +96,7 @@ function ProfileCard() {
       <div style={{ width: "100%", height: 6, background: C.lowWhite, borderRadius: 1000, marginBottom: 20, overflow: "hidden" }}>
         <div style={{ width: `${pct}%`, height: "100%", background: C.blue, borderRadius: 1000 }} />
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12 }}>
+      <div style={{ display: "grid", gridTemplateColumns: isMobile ? "repeat(2, minmax(0, 1fr))" : "repeat(4, minmax(0, 1fr))", gap: 12 }}>
         {PROFILE_SECTIONS.map((s) => (
           <div key={s.label} style={{ display: "flex", alignItems: "center", gap: 7, fontFamily: "Satoshi, sans-serif", fontSize: 13, color: s.done ? C.blue : C.grey, letterSpacing: "-0.01em" }}>
             <span style={{ width: 18, height: 18, borderRadius: "50%", border: `1.5px solid ${s.done ? C.blue : C.lowWhite}`, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, color: s.done ? C.blue : C.lowWhite }}>
@@ -130,9 +138,33 @@ function DonutCentreLabel({ viewBox }: { viewBox?: { cx: number; cy: number } })
   const cy = viewBox?.cy ?? 0;
   return (
     <g>
-      <text x={cx} y={cy - 7} textAnchor="middle" fontFamily="var(--font-dm-sans), DM Sans, sans-serif" fontWeight={500} fontSize={26} fill={C.black} letterSpacing="-0.05em">{TOTAL_APPS}</text>
-      <text x={cx} y={cy + 13} textAnchor="middle" fontFamily="Satoshi, sans-serif" fontSize={12} fill={C.grey}>всего</text>
+      <text x={cx} y={cy - 5} textAnchor="middle" fontFamily="var(--font-dm-sans), DM Sans, sans-serif" fontWeight={500} fontSize={20} fill={C.black} letterSpacing="-0.05em">{TOTAL_APPS}</text>
+      <text x={cx} y={cy + 10} textAnchor="middle" fontFamily="Satoshi, sans-serif" fontSize={11} fill={C.grey} letterSpacing="-0.01em">всего</text>
     </g>
+  );
+}
+
+function DonutStatusLegend() {
+  return (
+    <div
+      style={{
+        display: "grid",
+        gridTemplateColumns: "1fr 1fr",
+        columnGap: 10,
+        rowGap: 8,
+        marginTop: 14,
+        padding: "0 2px",
+      }}
+    >
+      {STATUS_DATA.map((s) => (
+        <div key={s.label} style={{ display: "flex", alignItems: "flex-start", gap: 6, minWidth: 0 }}>
+          <span style={{ width: 8, height: 8, borderRadius: "50%", background: s.color, flexShrink: 0, marginTop: 3 }} />
+          <span style={{ fontFamily: "Satoshi, sans-serif", fontSize: 12, color: C.grey, letterSpacing: "-0.01em", lineHeight: 1.35 }}>
+            {s.label}
+          </span>
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -156,14 +188,23 @@ function ChartTooltip({ active, payload, label }: {
 }
 
 function MyApplicationsCard() {
+  const isMobile = useIsMobile();
+
   return (
-    <div style={{ background: C.white, border: `1px solid ${C.lowWhite}`, borderRadius: 22, padding: "24px 28px" }}>
-      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: 4 }}>
-        <div>
+    <div style={{ background: C.white, border: `1px solid ${C.lowWhite}`, borderRadius: 22, padding: isMobile ? "18px 16px" : "24px 28px", minWidth: 0 }}>
+      <div style={{
+        display: "flex",
+        flexDirection: isMobile ? "column" : "row",
+        alignItems: isMobile ? "stretch" : "flex-start",
+        justifyContent: "space-between",
+        gap: isMobile ? 12 : 0,
+        marginBottom: 4,
+      }}>
+        <div style={{ minWidth: 0 }}>
           <h2 style={{ fontFamily: "Satoshi, sans-serif", fontWeight: 500, fontSize: 18, color: C.black, letterSpacing: "-0.03em", margin: 0 }}>Мои заявки</h2>
           <p style={{ fontFamily: "Satoshi, sans-serif", fontSize: 14, color: C.grey, letterSpacing: "-0.02em", margin: "4px 0 0" }}>{TOTAL_APPS} заявок в списке</p>
         </div>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "flex-end" }}>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: isMobile ? "flex-start" : "flex-end" }}>
           {STATUS_DATA.map((s) => (
             <span key={s.label} style={{ display: "flex", alignItems: "center", gap: 5, background: C.lowOpacity, borderRadius: 1000, padding: "4px 12px", fontFamily: "Satoshi, sans-serif", fontSize: 12, letterSpacing: "-0.01em", color: C.black }}>
               <span style={{ width: 7, height: 7, borderRadius: "50%", background: s.color, display: "inline-block" }} />
@@ -175,25 +216,52 @@ function MyApplicationsCard() {
 
       <div style={{ height: 1, background: C.lowWhite, margin: "20px 0" }} />
 
-      <div style={{ display: "flex", gap: 0, alignItems: "stretch" }}>
-        {/* Donut */}
-        <div style={{ width: 280, flexShrink: 0 }}>
-          <p style={{ fontFamily: "Satoshi, sans-serif", fontSize: 13, color: C.grey, letterSpacing: "-0.01em", margin: "0 0 4px 0" }}>По статусам</p>
-          <PieChart width={280} height={210}>
-            <Pie data={STATUS_DATA} dataKey="value" nameKey="label" cx="50%" cy="50%" innerRadius={62} outerRadius={88} paddingAngle={2} labelLine={false} label={<DonutCentreLabel />}>
-              {STATUS_DATA.map((entry, i) => <Cell key={i} fill={entry.color} stroke="none" />)}
-            </Pie>
-            <Tooltip content={<ChartTooltip />} />
-            <Legend iconType="circle" iconSize={8} formatter={(v) => <span style={{ fontFamily: "Satoshi, sans-serif", fontSize: 12, color: C.grey }}>{v}</span>} />
-          </PieChart>
+      <div style={{ display: "flex", flexDirection: isMobile ? "column" : "row", gap: 0, alignItems: "stretch" }}>
+        {/* Donut — legend is HTML below SVG so Recharts Legend cannot overlap the pie */}
+        <div style={{
+          width: isMobile ? "100%" : 248,
+          maxWidth: "100%",
+          flexShrink: 0,
+          padding: isMobile ? "0 0 8px 0" : "0 6px 0 4px",
+          boxSizing: "border-box",
+        }}>
+          <p style={{ fontFamily: "Satoshi, sans-serif", fontSize: 13, color: C.grey, letterSpacing: "-0.01em", margin: "0 0 10px 0" }}>По статусам</p>
+          <div style={{ width: "100%", height: isMobile ? 172 : 152 }}>
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart margin={{ top: 8, right: 8, bottom: 8, left: 8 }}>
+                <Pie
+                  data={STATUS_DATA}
+                  dataKey="value"
+                  nameKey="label"
+                  cx="50%"
+                  cy="50%"
+                  innerRadius="38%"
+                  outerRadius="54%"
+                  paddingAngle={2}
+                  labelLine={false}
+                  label={<DonutCentreLabel />}
+                  stroke="none"
+                >
+                  {STATUS_DATA.map((entry, i) => <Cell key={i} fill={entry.color} stroke="none" />)}
+                </Pie>
+                <Tooltip content={<ChartTooltip />} cursor={false} wrapperStyle={{ zIndex: 2 }} />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+          <DonutStatusLegend />
         </div>
 
-        <div style={{ width: 1, background: C.lowWhite, margin: "0 28px", flexShrink: 0 }} />
+        {!isMobile && (
+          <div style={{ width: 1, background: C.lowWhite, margin: "0 24px", flexShrink: 0 }} />
+        )}
+        {isMobile && (
+          <div style={{ height: 1, background: C.lowWhite, margin: "12px 0 16px" }} />
+        )}
 
         {/* Bar chart */}
-        <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ flex: 1, minWidth: 0, width: isMobile ? "100%" : undefined }}>
           <p style={{ fontFamily: "Satoshi, sans-serif", fontSize: 13, color: C.grey, letterSpacing: "-0.01em", margin: "0 0 4px 0" }}>Активность по месяцам</p>
-          <ResponsiveContainer width="100%" height={210}>
+          <ResponsiveContainer width="100%" height={isMobile ? 200 : 188}>
             <BarChart data={MONTHLY_DATA} barCategoryGap="30%" barGap={4}>
               <CartesianGrid vertical={false} stroke={C.lowWhite} />
               <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontFamily: "Satoshi, sans-serif", fontSize: 12, fill: C.grey }} />
@@ -221,27 +289,73 @@ function MyApplicationsCard() {
    Quick Actions
    ──────────────────────────────────────────── */
 const QUICK_ACTIONS = [
-  { icon: <IconSearchLg />,   title: "Грантовая программа KAEF", desc: "KIMEP Alumni Endowment Fund предоставляет финансовую поддержку талантливым студентам с подтверждённой финансовой потребностью.", color: C.blue },
-  { icon: <IconDocumentLg />, title: "Мои заявки",               desc: "Отслеживание статуса заявок",  color: C.lightBlue },
-  { icon: <IconUpload />,     title: "Загрузить документы",       desc: "Управление документами",       color: C.grey },
-  { icon: <IconPersonLg />,   title: "Обновить профиль",          desc: "Актуализация информации",      color: C.grey },
-];
+  {
+    href: "/universities",
+    icon: <IconSearchLg />,
+    title: "Грантовая программа KAEF",
+    desc: "KIMEP Alumni Endowment Fund предоставляет финансовую поддержку талантливым студентам с подтверждённой финансовой потребностью.",
+    color: C.blue,
+  },
+  {
+    href: "/applications",
+    icon: <IconDocumentLg />,
+    title: "Мои заявки",
+    desc: "Отслеживание статуса заявок",
+    color: C.lightBlue,
+  },
+  {
+    href: "/documents",
+    icon: <IconUpload />,
+    title: "Загрузить документы",
+    desc: "Управление документами",
+    color: C.grey,
+  },
+  {
+    href: "/profile",
+    icon: <IconPersonLg />,
+    title: "Обновить профиль",
+    desc: "Актуализация информации",
+    color: C.grey,
+  },
+] as const;
 
 function QuickActions() {
+  const isMobile = useIsMobile();
+
   return (
-    <div>
+    <div style={{ minWidth: 0 }}>
       <h2 style={{ fontFamily: "Satoshi, sans-serif", fontWeight: 500, fontSize: 18, color: C.black, letterSpacing: "-0.03em", margin: "0 0 16px 0" }}>
         Быстрые действия
       </h2>
-      <div style={{ display: "grid", gridTemplateColumns: "1.6fr 1fr 1fr 1fr", gap: 14 }}>
-        {QUICK_ACTIONS.map((a, i) => (
-          <button key={i} style={{ background: C.white, border: `1px solid ${C.lowWhite}`, borderRadius: 20, padding: "22px", cursor: "pointer", textAlign: "left", display: "flex", flexDirection: "column", gap: 12 }}>
+      <div style={{
+        display: "grid",
+        gridTemplateColumns: isMobile ? "minmax(0, 1fr)" : "minmax(0, 1.6fr) repeat(3, minmax(0, 1fr))",
+        gap: 14,
+      }}>
+        {QUICK_ACTIONS.map((a) => (
+          <Link
+            key={a.href}
+            href={a.href}
+            style={{
+              background: C.white,
+              border: `1px solid ${C.lowWhite}`,
+              borderRadius: 20,
+              padding: "22px",
+              cursor: "pointer",
+              textAlign: "left",
+              display: "flex",
+              flexDirection: "column",
+              gap: 12,
+              textDecoration: "none",
+              color: "inherit",
+            }}
+          >
             <span style={{ color: a.color }}>{a.icon}</span>
             <div>
               <div style={{ fontFamily: "Satoshi, sans-serif", fontWeight: 500, fontSize: 14, color: C.black, letterSpacing: "-0.02em", marginBottom: 5, lineHeight: 1.35 }}>{a.title}</div>
               <div style={{ fontFamily: "Satoshi, sans-serif", fontSize: 13, color: C.grey, letterSpacing: "-0.01em", lineHeight: 1.5 }}>{a.desc}</div>
             </div>
-          </button>
+          </Link>
         ))}
       </div>
     </div>
@@ -254,7 +368,7 @@ function QuickActions() {
 export default function HomePage() {
   return (
     <DashboardShell title="Главная">
-      <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 16, minWidth: 0, maxWidth: "100%" }}>
         <div style={{ marginBottom: 4 }}>
           <h2 style={{ fontFamily: "var(--font-dm-sans), DM Sans, sans-serif", fontWeight: 500, fontSize: 22, color: C.black, letterSpacing: "-0.04em", margin: "0 0 4px 0" }}>
             Главная
